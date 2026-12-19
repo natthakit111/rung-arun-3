@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#184e42">
+    <title>รุ่งอรุณ 3 | Neighborhood Guide</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #f3f5f3;
+            color: #193b32;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif
+        }
+
+        button,
+        input,
+        a,
+        select {
+            font: inherit
+        }
+
+        header {
+            background: #143f35;
+            color: white;
+            padding: 24px clamp(18px, 5vw, 60px) 28px
+        }
+
+        header .top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px
+        }
+
+        .brand {
+            font-size: 14px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #c1e0d4;
+            font-weight: 700
+        }
+
+        h1 {
+            font-size: clamp(28px, 4.5vw, 44px);
+            line-height: 1.2;
+            margin: 17px 0 7px
+        }
+
+        .language option {
+            background: #143f35;
+            color: white
+        }
+
+        header p {
+            margin: 0;
+            color: #d6eae2;
+            line-height: 1.6
+        }
+
+        .language {
+            color-scheme: dark;
+            max-width: 145px;
+            border: 1px solid #9abfb0;
+            background: transparent;
+            border-radius: 9px;
+            color: white;
+            padding: 8px 12px;
+            cursor: pointer
+        }
+
+        main {
+            max-width: 1300px;
+            margin: auto;
+            padding: 20px clamp(12px, 3vw, 30px) 32px
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 0 0 16px
+        }
+
+        .search {
+            flex: 1;
+            min-width: 210px;
+            border: 1px solid #d0dcd6;
+            background: white;
+            padding: 13px 15px;
+            border-radius: 12px;
+            color: #183a31
+        }
+
+        .return {
+            background: #1b5d4e;
+            color: white;
+            border-radius: 12px;
+            padding: 13px 17px;
+            text-decoration: none;
+            font-weight: 700
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            overflow: auto;
+            padding: 0 0 12px;
+            margin-bottom: 8px
+        }
+
+        .tab {
+            border: 1px solid #d8e0da;
+            background: white;
+            color: #315348;
+            padding: 10px 15px;
+            border-radius: 25px;
+            white-space: nowrap;
+            cursor: pointer
+        }
+
+        .tab.active {
+            background: #1b5d4e;
+            color: white;
+            border-color: #1b5d4e
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(330px, 45%) 1fr;
+            gap: 18px;
+            align-items: start
+        }
+
+        .map-panel {
+            position: sticky;
+            top: 12px;
+            grid-column: 2;
+            grid-row: 1;
+            background: white;
+            border: 1px solid #dce4df;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 3px 16px #143f350d
+        }
+
+        .map-heading {
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px
+        }
+
+        .map-heading h2 {
+            margin: 0;
+            font-size: 18px
+        }
+
+        .map-heading button {
+            border: 1px solid #d2e0d9;
+            background: white;
+            padding: 8px;
+            border-radius: 8px;
+            color: #1a5a49;
+            cursor: pointer
+        }
+
+        #map {
+            height: 530px;
+            background: #e6eee7;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .map-note {
+            font-size: 14px;
+            color: #586b63;
+            line-height: 1.6;
+            padding: 10px 16px;
+            margin: 0
+        }
+
+        .list-panel {
+            grid-column: 1;
+            grid-row: 1;
+            min-width: 0
+        }
+
+        .count {
+            color: #576b62;
+            font-size: 14px;
+            margin: 4px 0 12px
+        }
+
+        .list {
+            display: grid;
+            gap: 10px
+        }
+
+        .place {
+            display: grid;
+            grid-template-columns: 44px 1fr;
+            gap: 12px;
+            border: 1px solid #dce4df;
+            padding: 15px;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 2px 7px #143f3508
+        }
+
+        .place.selected {
+            border-color: #2c7967;
+            box-shadow: 0 0 0 2px #2c796722
+        }
+
+        .symbol {
+            font-size: 23px;
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            background: #e7f1eb;
+            border-radius: 12px
+        }
+
+        .place h3 {
+            font-size: 17px;
+            margin: 0 0 4px;
+            color: #1b3b32;
+            line-height: 1.4
+        }
+
+        .place p {
+            color: #526960;
+            font-size: 16px;
+            margin: 0 0 9px;
+            line-height: 1.55
+        }
+
+        .meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: #526960
+        }
+
+        .pill {
+            background: #e8f2eb;
+            padding: 4px 8px;
+            border-radius: 5px;
+            color: #255b47
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .actions a,
+        .actions button {
+            font-size: 14px;
+            border: 1px solid #d3dfd8;
+            padding: 8px 11px;
+            background: white;
+            color: #174d3f;
+            border-radius: 8px;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 600
+        }
+
+        .actions a:first-child {
+            background: #1b5d4e;
+            color: white;
+            border-color: #1b5d4e
+        }
+
+        .actions .source {
+            font-weight: 400;
+            border: none;
+            padding: 8px 0;
+            color: #687c71;
+            text-decoration: underline
+        }
+
+        .empty {
+            background: white;
+            padding: 25px;
+            text-align: center;
+            border-radius: 14px
+        }
+
+        .leaflet-div-icon {
+            background: none;
+            border: none
+        }
+
+        .pin {
+            width: 30px;
+            height: 30px;
+            border: 2px solid white;
+            border-radius: 50%;
+            background: #1b5d4e;
+            color: white;
+            display: grid;
+            place-items: center;
+            font-size: 17px;
+            box-shadow: 0 2px 5px #0005
+        }
+
+        .pin.home {
+            background: #cf793d;
+            font-size: 19px;
+            width: 38px;
+            height: 38px
+        }
+
+        .fallback {
+            padding: 25px;
+            text-align: center;
+            line-height: 1.6;
+            color: #3e5a4c
+        }
+
+        footer {
+            max-width: 1300px;
+            margin: auto;
+            padding: 0 24px 24px;
+            font-size: 13px;
+            color: #66796e;
+            line-height: 1.7
+        }
+
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible {
+            outline: 3px solid #e98a40;
+            outline-offset: 2px
+        }
+
+        @media(max-width:760px) {
+            header {
+                padding: 20px 17px 24px
+            }
+
+            .layout {
+                display: flex;
+                flex-direction: column
+            }
+
+            .map-panel,
+            .list-panel {
+                position: static;
+                width: 100%
+            }
+
+            .map-panel {
+                order: 0
+            }
+
+            .list-panel {
+                order: 1
+            }
+
+            #map {
+                height: 340px
+            }
+
+            .map-heading {
+                padding: 12px 14px
+            }
+
+            .toolbar .return {
+                width: 100%;
+                text-align: center
+            }
+
+            .toolbar {
+                gap: 8px
+            }
+
+            .place {
+                padding: 13px
+            }
+
+            .map-note {
+                font-size: 12px
+            }
+        }
+
+        .jump,
+        .copy {
+            border: 1px solid #c6d6ce;
+            background: white;
+            color: #174d3f;
+            padding: 12px;
+            border-radius: 10px;
+            max-width: 100%;
+            min-width: 0
+        }
+
+        .copy {
+            cursor: pointer;
+            font-weight: 650
+        }
+
+        .copy:disabled {
+            opacity: .5;
+            cursor: default
+        }
+
+        .actions button[aria-pressed=true] {
+            background: #f9e5b7;
+            color: #664800
+        }
+
+        @media(max-width:760px) {
+            .jump {
+                flex: 1;
+                max-width: 100%
+            }
+
+            .copy {
+                flex: 0 0 auto
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="top"><span class="brand">TNP · Neighborhood guide</span><select id="lang" class="language"
+                aria-label="ภาษา / Language">
+                <option value="th">ไทย</option>
+                <option value="en">English</option>
+                <option value="zh-CN">简体中文</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="zh-TW">繁體中文</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="ru">Русский</option>
+                <option value="es">Español</option>
+            </select></div>
+        <h1 id="heading">สำรวจรอบบ้านรุ่งอรุณ 3</h1>
+        <p id="subheading">หางดง เชียงใหม่ · คู่มือการใช้ชีวิตสำหรับผู้พักอาศัย</p>
+    </header>
+    <main>
+        <div class="toolbar"><input id="search" class="search" type="search" placeholder="ค้นหาตลาด โรงพยาบาล ร้านค้า…"
+                aria-label="Search places"><a class="return" id="return"
+                href="https://www.google.com/maps/dir/?api=1&destination=18.69817%2C98.92011" target="_blank"
+                rel="noopener">🏠 ไปยังหมู่บ้านรุ่งอรุณ 3</a><select class="jump" id="radius"
+                aria-label="Distance"></select><select class="jump" id="jump"
+                aria-label="Jump to place"></select><button class="copy" id="copy">คัดลอกแผน</button></div>
+        <nav class="tabs" id="tabs" aria-label="Categories"></nav>
+        <div class="layout">
+            <section class="map-panel">
+                <div class="map-heading">
+                    <h2 id="mapTitle">แผนที่บริเวณใกล้เคียง</h2><button id="reset">แสดงทั้งหมด</button>
+                </div>
+                <div id="map">
+                    <div id="mapFallback" class="fallback">กำลังโหลดแผนที่…<br>สามารถใช้ปุ่มนำทางในรายการสถานที่ได้เสมอ
+                    </div>
+                </div>
+                <p class="map-note" id="note">หมุดบ้านเป็นพิกัดอ้างอิงระดับโครงการ ไม่ใช่พิกัดบ้านจริง
+                    ระยะที่แสดงคือระยะเส้นตรงโดยประมาณ ไม่ใช่ระยะขับรถ</p>
+            </section>
+            <section class="list-panel">
+                <p class="count" id="count" aria-live="polite"></p>
+                <div class="list" id="list"></div>
+            </section>
+        </div>
+    </main>
+    <footer id="footer">ตรวจสอบข้อมูลสถานที่จากแหล่งสาธารณะ ณ 19 ธันวาคม 2569 · เวลาเปิด ราคา และเส้นทางอาจเปลี่ยนแปลง
+        โปรดตรวจสอบกับ Google Maps หรือสถานที่โดยตรง</footer>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
